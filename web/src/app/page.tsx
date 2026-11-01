@@ -2,10 +2,11 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Users, Award, Building2, ClipboardList, Navigation } from "lucide-react";
+import { ArrowRight, BookOpen, Users, Award, Building2, ClipboardList, Navigation, Clock, Calendar, Sparkles } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
+import { DEFAULT_ACTIVITIES, Activity, ActivityCategory } from "@/lib/activities";
 
 const stats = [
   { label: "Santri Aktif", value: "30+", icon: Users },
@@ -18,25 +19,43 @@ export default function Home() {
   const supabase = createClient();
   const [programs, setPrograms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activities, setActivities] = useState<Activity[]>(DEFAULT_ACTIVITIES);
+  const [activeCategory, setActiveCategory] = useState<ActivityCategory>("harian");
 
   useEffect(() => {
-    const fetchPrograms = async () => {
+    const fetchHomeData = async () => {
       try {
-        const { data } = await supabase
+        const { data: progData } = await supabase
           .from("educational_programs")
           .select("*")
           .order("created_at", { ascending: true })
           .limit(3);
 
-        if (data) setPrograms(data);
+        if (progData) setPrograms(progData);
       } catch (err) {
         console.error("Error fetching programs on home page:", err);
+      }
+
+      try {
+        const { data: actData } = await supabase
+          .from("activities")
+          .select("*")
+          .eq("is_active", true)
+          .order("order_num", { ascending: true });
+
+        if (actData && actData.length > 0) {
+          setActivities(actData);
+        } else {
+          setActivities(DEFAULT_ACTIVITIES);
+        }
+      } catch (err) {
+        setActivities(DEFAULT_ACTIVITIES);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchPrograms();
+    fetchHomeData();
   }, []);
   return (
     <div className="flex flex-col min-h-screen">
@@ -319,6 +338,95 @@ export default function Home() {
                 </motion.div>
               ))
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* Agenda & Kegiatan Santri */}
+      <section className="py-24 bg-gray-50 dark:bg-gray-900/40 border-t border-gray-150 dark:border-gray-800">
+        <div className="max-w-7xl mx-auto px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary font-semibold text-xs tracking-wider uppercase mb-4">
+                <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Jadwal & Rutinitas</span>
+              </div>
+              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white font-serif">
+                Kegiatan & Rutinitas Santri
+              </h2>
+              <p className="mt-3 text-base text-gray-600 dark:text-gray-400 max-w-2xl leading-relaxed">
+                Pola pengasuhan 24 jam terpadu yang membiasakan santri hidup disiplin, istiqomah dalam ziyadah dan muroja'ah hafalan, serta berakhlakul karimah.
+              </p>
+            </div>
+
+            {/* Category Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {(["harian", "mingguan", "bulanan", "tahunan"] as ActivityCategory[]).map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer whitespace-nowrap ${
+                    activeCategory === cat
+                      ? "bg-[#0B3B24] text-white shadow-md shadow-[#0B3B24]/20"
+                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 border border-gray-200 dark:border-gray-700"
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Cards Grid */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            {activities
+              .filter((a) => a.category === activeCategory)
+              .slice(0, 4)
+              .map((act, idx) => (
+                <motion.div
+                  key={act.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: idx * 0.1 }}
+                  className="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-150 dark:border-gray-800 shadow-sm hover:shadow-xl hover:border-[#D4AF37]/40 transition-all flex flex-col justify-between group"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B3B24]/10 text-[#0B3B24] text-xs font-bold font-mono">
+                        <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
+                        <span>{act.time_info}</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-[#D4AF37] font-mono">
+                        #{String(idx + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-gray-900 dark:text-white mb-2 leading-snug group-hover:text-primary transition-colors">
+                      {act.title}
+                    </h3>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 line-clamp-3 leading-relaxed mb-4">
+                      {act.description}
+                    </p>
+                  </div>
+                  {act.location && (
+                    <div className="text-[11px] text-gray-500 flex items-center gap-1 pt-3 border-t border-gray-100 dark:border-gray-800">
+                      <span className="font-medium text-gray-400">Lokasi:</span>
+                      <span className="text-gray-700 dark:text-gray-300 truncate">{act.location}</span>
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+          </div>
+
+          {/* Bottom Action */}
+          <div className="text-center">
+            <Link
+              href="/kegiatan"
+              className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-white dark:bg-gray-800 border-2 border-[#0B3B24] text-[#0B3B24] dark:text-[#D4AF37] hover:bg-[#0B3B24] hover:text-white font-bold text-sm rounded-full transition-all shadow-sm hover:shadow-lg active:scale-95 group"
+            >
+              <span>Lihat Seluruh Jadwal Kegiatan & Agenda Santri</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
           </div>
         </div>
       </section>

@@ -56,9 +56,46 @@ export function Footer() {
               </a>
             </div>
           </div>
-          <div className="mt-16 xl:col-span-2 xl:mt-0 flex justify-end">
+          <div className="mt-16 xl:col-span-2 xl:mt-0 grid grid-cols-1 sm:grid-cols-2 gap-8 justify-end">
             <div>
-              <h3 className="text-sm font-semibold leading-6 text-white uppercase tracking-wider">Kontak</h3>
+              <h3 className="text-sm font-semibold leading-6 text-white uppercase tracking-wider">Tautan Penting</h3>
+              <ul role="list" className="mt-6 space-y-3">
+                <li>
+                  <Link href="/profil" className="text-sm leading-6 text-gray-300 hover:text-secondary transition-colors">
+                    Profil Pesantren
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/program" className="text-sm leading-6 text-gray-300 hover:text-secondary transition-colors">
+                    Program Pendidikan
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/kegiatan" className="text-sm leading-6 text-[#D4AF37] hover:underline font-semibold transition-colors flex items-center gap-1.5">
+                    <span>Kegiatan Santri</span>
+                    <span className="text-[10px] px-1.5 py-0.2 bg-[#D4AF37]/20 text-[#D4AF37] rounded-md font-sans">Jadwal</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/berita" className="text-sm leading-6 text-gray-300 hover:text-secondary transition-colors">
+                    Berita & Pengumuman
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/galeri" className="text-sm leading-6 text-gray-300 hover:text-secondary transition-colors">
+                    Galeri Dokumentasi
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/ppdb" className="text-sm leading-6 text-gray-300 hover:text-secondary transition-colors">
+                    Pendaftaran PPDB Online
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold leading-6 text-white uppercase tracking-wider">Kontak & Sekretariat</h3>
               <ul role="list" className="mt-6 space-y-4">
                 <li className="flex gap-3 text-sm leading-6 text-gray-300">
                   <MapPin className="h-6 w-6 shrink-0 text-secondary" />

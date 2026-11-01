@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
-import { LayoutDashboard, FileText, Image as ImageIcon, Users, BookOpen, Settings, LogOut, Menu, X, UserCheck, Award, Heart } from "lucide-react";
+import { LayoutDashboard, FileText, Image as ImageIcon, Users, BookOpen, Settings, LogOut, Menu, X, UserCheck, Award, Heart, Calendar } from "lucide-react";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -29,6 +29,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { name: "Artikel", href: "/admin/artikel", icon: FileText },
     { name: "Galeri", href: "/admin/galeri", icon: ImageIcon },
     { name: "Program", href: "/admin/program", icon: BookOpen },
+    { name: "Kegiatan", href: "/admin/kegiatan", icon: Calendar },
     { name: "Pengurus", href: "/admin/staff", icon: UserCheck },
     { name: "Huffazh", href: "/admin/huffazh", icon: Award },
     { name: "Pengaturan", href: "/admin/settings", icon: Settings },
