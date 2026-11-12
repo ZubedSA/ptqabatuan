@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
-import { uploadToGDrive } from "@/lib/upload";
+import { uploadToGDrive, SUPPORTED_IMAGE_ACCEPT, ensureWebImage } from "@/lib/upload";
 import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
 
 export default function TambahArtikelPage() {
@@ -47,10 +47,11 @@ export default function TambahArtikelPage() {
     setFormData({ ...formData, title, slug });
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
+    const file = await ensureWebImage(rawFile);
     setSelectedFile(file);
 
     if (localPreview) {
@@ -209,7 +210,7 @@ export default function TambahArtikelPage() {
                     <span>{uploading ? "Mengunggah..." : "Unggah"}</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={SUPPORTED_IMAGE_ACCEPT}
                       onChange={handlePhotoUpload}
                       disabled={uploading}
                       className="hidden"
@@ -265,20 +266,20 @@ export default function TambahArtikelPage() {
           </div>
         </div>
 
-        <div className="pt-4 flex justify-end gap-4 border-t border-gray-100">
+        <div className="pt-4 flex flex-col-reverse sm:flex-row justify-end gap-2.5 border-t border-gray-100">
           <Link
             href="/admin/artikel"
-            className="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors text-center"
           >
             Batal
           </Link>
           <button
             type="submit"
             disabled={loading || uploading}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-[#0a3822] rounded-lg hover:bg-[#0a3822]/90 focus:ring-2 focus:ring-offset-2 focus:ring-[#0a3822] transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-[#0a3822] rounded-xl hover:bg-[#072718] focus:ring-2 focus:ring-offset-2 focus:ring-[#0a3822] transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow-sm cursor-pointer"
           >
             {(loading || uploading) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Simpan Artikel
+            <span>Simpan Artikel</span>
           </button>
         </div>
       </form>

@@ -21,9 +21,30 @@ export async function POST(request: Request) {
       }
     }
 
-    // Ubah file menjadi buffer kemudian Base64 string
+    // Ubah file menjadi buffer
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    let buffer: any = Buffer.from(bytes);
+    let finalFileName = file.name;
+    let finalMimeType = file.type || 'application/octet-stream';
+
+    // Konversi dan optimasi format gambar apa pun (HEIC, HEIF, TIFF, dsb.) ke JPEG universal
+    const isImage = file.type?.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png|webp|tiff|tif|bmp|gif|avif)$/i.test(file.name);
+    const isSvgOrPdf = file.type === 'image/svg+xml' || file.name.endsWith('.svg') || file.type === 'application/pdf' || file.name.endsWith('.pdf');
+
+    if (isImage && !isSvgOrPdf) {
+      try {
+        const sharp = (await import('sharp')).default;
+        buffer = await sharp(buffer)
+          .rotate() // Menyesuaikan orientasi rotasi otomatis EXIF smartphone
+          .jpeg({ quality: 85, mozjpeg: true })
+          .toBuffer();
+        finalMimeType = 'image/jpeg';
+        finalFileName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+      } catch (sharpErr) {
+        console.warn('Gagal memproses dengan sharp, melanjutkan dengan buffer asli:', sharpErr);
+      }
+    }
+
     const base64String = buffer.toString('base64');
 
     const gasUrl = process.env.GOOGLE_APPS_SCRIPT_UPLOAD_URL;
@@ -42,8 +63,8 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         base64: base64String,
-        fileName: file.name,
-        mimeType: file.type,
+        fileName: finalFileName,
+        mimeType: finalMimeType,
         category: category,
       }),
     });

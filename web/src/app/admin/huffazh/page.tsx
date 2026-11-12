@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
-import { uploadToGDrive, deleteFromGDrive } from "@/lib/upload";
+import { uploadToGDrive, deleteFromGDrive, SUPPORTED_IMAGE_ACCEPT, ensureWebImage } from "@/lib/upload";
 import { Plus, Edit, Trash2, Loader2, X, Upload, Award } from "lucide-react";
 
 export default function AdminHuffazhPage() {
@@ -105,10 +105,11 @@ export default function AdminHuffazhPage() {
     setModalOpen(true);
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
+    const file = await ensureWebImage(rawFile);
     setSelectedFile(file);
 
     if (localPreview) {
@@ -246,10 +247,10 @@ export default function AdminHuffazhPage() {
         </div>
         <button
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 bg-[#0a3822] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#0a3822]/90 transition-colors cursor-pointer"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0a3822] text-white px-4 py-2.5 rounded-xl font-bold hover:bg-[#072718] transition-all cursor-pointer text-sm shadow-sm"
         >
           <Plus className="w-5 h-5" />
-          Tambah Santri Huffazh
+          <span>Tambah Santri Huffazh</span>
         </button>
       </div>
 
@@ -345,23 +346,24 @@ export default function AdminHuffazhPage() {
 
       {/* Modal Dialog Form */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-gray-150 animate-in fade-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-gray-100">
-              <h2 className="text-lg font-bold text-gray-900">
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70">
+              <h2 className="text-base sm:text-lg font-bold text-gray-900">
                 {editingSantri ? "Edit Data Santri Huffazh" : "Tambah Santri Huffazh Baru"}
               </h2>
               <button
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-500 cursor-pointer"
+                className="p-1.5 rounded-xl text-gray-400 hover:bg-gray-200 hover:text-gray-700 cursor-pointer transition-colors"
+                title="Tutup Modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Form Content */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto max-h-[75vh]">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1">
                   Nama Santri *
@@ -458,24 +460,24 @@ export default function AdminHuffazhPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
                   Foto Santri (Opsional)
                 </label>
                 <div className="space-y-3">
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
                       placeholder="Masukkan URL Foto atau unggah file"
                       value={photoUrl}
                       onChange={(e) => setPhotoUrl(e.target.value)}
-                      className="flex-1 px-3.5 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      className="flex-1 px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0a3822]/20 focus:border-[#0a3822]"
                     />
-                    <label className="flex items-center justify-center px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium hover:bg-gray-50 cursor-pointer transition-colors text-gray-600 gap-1 shrink-0">
-                      <Upload className="w-4 h-4" />
-                      <span>{uploading ? "..." : "Unggah"}</span>
+                    <label className="inline-flex items-center justify-center px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold hover:bg-gray-50 cursor-pointer transition-colors text-gray-700 gap-1.5 shrink-0 bg-gray-50/50">
+                      <Upload className="w-4 h-4 text-[#0a3822]" />
+                      <span>{uploading ? "Mengunggah..." : "Unggah"}</span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept={SUPPORTED_IMAGE_ACCEPT}
                         onChange={handlePhotoUpload}
                         disabled={uploading}
                         className="hidden"
@@ -483,17 +485,17 @@ export default function AdminHuffazhPage() {
                     </label>
                   </div>
                   {(localPreview || photoUrl) && (
-                    <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-lg border border-gray-100">
+                    <div className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl border border-gray-200">
                       <img
                         src={localPreview || getDirectImageUrl(photoUrl)}
                         alt="Preview"
-                        className="h-12 w-12 rounded-full object-cover border border-gray-200"
+                        className="h-12 w-12 rounded-full object-cover border border-gray-200 shrink-0"
                       />
                       <span className="text-xs text-gray-500 truncate flex-1">{photoUrl}</span>
                       <button
                         type="button"
                         onClick={handleRemovePhoto}
-                        className="text-red-500 hover:text-red-600 text-xs font-semibold px-2 py-1"
+                        className="text-red-500 hover:text-red-600 text-xs font-semibold px-2 py-1 shrink-0 cursor-pointer"
                       >
                         Hapus
                       </button>
@@ -503,21 +505,21 @@ export default function AdminHuffazhPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-4 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer text-center"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="inline-flex items-center gap-2 px-5 py-2 bg-[#0a3822] text-white rounded-lg text-sm font-semibold hover:bg-[#0a3822]/90 cursor-pointer transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0a3822] text-white rounded-xl text-sm font-bold hover:bg-[#072718] cursor-pointer transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
                 >
                   {uploading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {editingSantri ? "Simpan Perubahan" : "Tambah Santri"}
+                  <span>{editingSantri ? "Simpan Perubahan" : "Tambah Santri"}</span>
                 </button>
               </div>
             </form>

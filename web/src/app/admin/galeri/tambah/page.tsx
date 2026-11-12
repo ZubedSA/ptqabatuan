@@ -1,115 +1,150 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
-import { uploadToGDrive } from "@/lib/upload";
-import { ArrowLeft, Save, Loader2, Upload, ImageIcon } from "lucide-react";
+import { uploadToGDrive, SUPPORTED_IMAGE_ACCEPT } from "@/lib/upload";
+import { 
+  ArrowLeft, 
+  Save, 
+  Loader2, 
+  Upload, 
+  Trash2, 
+  Star, 
+  Plus, 
+  Image as ImageIcon 
+} from "lucide-react";
 
 export default function TambahGaleriPage() {
   const router = useRouter();
   const supabase = createClient();
+  const fileInputId = useId();
+
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
   const [existingCategories, setExistingCategories] = useState<string[]>([]);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [localPreview, setLocalPreview] = useState<string>("");
 
-  const [formData, setFormData] = useState({
-    title: "",
-    image_url: "",
-    category: "Fasilitas",
-  });
+  // Form states
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Kegiatan Santri");
+  const [customCategory, setCustomCategory] = useState("");
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
+
+  // Images state (bisa lebih dari satu foto dalam 1 judul)
+  const [images, setImages] = useState<string[]>([]);
+  const [manualUrl, setManualUrl] = useState("");
 
   useEffect(() => {
     const fetchCategories = async () => {
       const { data } = await supabase.from("gallery").select("category");
       if (data) {
-        const uniqueCats = Array.from(new Set(data.map(d => d.category).filter(Boolean)));
+        const uniqueCats = Array.from(new Set(data.map(d => d.category).filter(Boolean))) as string[];
         setExistingCategories(uniqueCats);
       }
     };
     fetchCategories();
   }, []);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Upload banyak file foto sekaligus ke Google Drive
+  const handleMultipleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    setSelectedFile(file);
+    setUploading(true);
+    const newUploadedUrls: string[] = [];
+    const totalFiles = files.length;
 
-    if (localPreview) {
-      URL.revokeObjectURL(localPreview);
+    try {
+      for (let i = 0; i < totalFiles; i++) {
+        const file = files[i];
+        setUploadProgress(`Mengunggah foto ${i + 1} dari ${totalFiles}: ${file.name}...`);
+        const { url } = await uploadToGDrive(file, "galeri");
+        if (url) {
+          newUploadedUrls.push(url);
+        }
+      }
+
+      setImages((prev) => [...prev, ...newUploadedUrls]);
+    } catch (err: any) {
+      alert("Gagal mengunggah foto ke Google Drive: " + err.message);
+    } finally {
+      setUploading(false);
+      setUploadProgress("");
+      // Reset input agar bisa memilih file yang sama jika diinginkan
+      e.target.value = "";
     }
-
-    const previewUrl = URL.createObjectURL(file);
-    setLocalPreview(previewUrl);
-    setFormData({ ...formData, image_url: file.name });
   };
 
-  const handleRemovePhoto = () => {
-    setSelectedFile(null);
-    if (localPreview) {
-      URL.revokeObjectURL(localPreview);
-      setLocalPreview("");
-    }
-    setFormData({ ...formData, image_url: "" });
+  // Tambah manual link URL Google Drive
+  const handleAddManualUrl = () => {
+    if (!manualUrl.trim()) return;
+    setImages((prev) => [...prev, manualUrl.trim()]);
+    setManualUrl("");
+  };
+
+  // Hapus foto dari daftar
+  const handleRemoveImage = (indexToRemove: number) => {
+    setImages((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
+  // Jadikan foto tertentu sebagai Cover utama (index 0)
+  const handleSetCover = (indexToCover: number) => {
+    if (indexToCover === 0) return;
+    setImages((prev) => {
+      const copy = [...prev];
+      const selected = copy.splice(indexToCover, 1)[0];
+      copy.unshift(selected);
+      return copy;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!selectedFile && !formData.image_url) {
-      alert("Mohon unggah gambar terlebih dahulu!");
+
+    if (!title.trim()) {
+      alert("Mohon isi judul dokumentasi galeri!");
+      return;
+    }
+
+    if (images.length === 0) {
+      alert("Mohon unggah minimal 1 foto untuk judul galeri ini!");
       return;
     }
 
     setLoading(true);
 
-    let finalImageUrl = formData.image_url;
-
-    if (selectedFile) {
-      setUploading(true);
-      try {
-        const { url } = await uploadToGDrive(selectedFile, "galeri");
-        finalImageUrl = url;
-      } catch (error: any) {
-        alert("Gagal mengunggah gambar ke Google Drive: " + error.message);
-        setLoading(false);
-        setUploading(false);
-        return;
-      } finally {
-        setUploading(false);
-      }
-    }
+    const finalCategory = isCustomCategory ? customCategory.trim() : category;
 
     const payload = {
-      ...formData,
-      image_url: finalImageUrl
+      title: title.trim(),
+      category: finalCategory || "Kegiatan Santri",
+      image_url: images[0], // Foto utama sebagai cover
+      images: images,       // Seluruh foto dalam album ini
     };
 
     const { error } = await supabase.from("gallery").insert([payload]);
 
     if (error) {
-      alert("Gagal menyimpan foto: " + error.message);
+      if (error.message.includes("'images'") || error.message.includes("schema cache")) {
+        alert("Pemberitahuan: Kolom 'images' belum ada di database Supabase Anda.\n\nSilakan buka Supabase Dashboard -> SQL Editor, lalu jalankan skrip migrasi '17_gallery_multiple_images.sql' agar database mendukung penyimpanan multi-foto dalam 1 judul.");
+      } else {
+        alert("Gagal menyimpan galeri: " + error.message);
+      }
       setLoading(false);
     } else {
-      if (localPreview) {
-        URL.revokeObjectURL(localPreview);
-      }
       router.push("/admin/galeri");
       router.refresh();
     }
   };
 
-  const defaultCategories = ["Fasilitas", "Kegiatan Santri", "Prestasi", "Haflah", "Kunjungan"];
+  const defaultCategories = ["Kegiatan Santri", "Fasilitas", "Prestasi", "Haflah", "Kunjungan"];
   const allCategories = Array.from(new Set([...defaultCategories, ...existingCategories]));
-  const isCustomCategory = formData.category && !allCategories.includes(formData.category);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center gap-4">
         <Link
           href="/admin/galeri"
@@ -118,116 +153,242 @@ export default function TambahGaleriPage() {
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Upload Foto Baru</h1>
-          <p className="text-sm text-gray-500">Tambahkan foto ke galeri pondok pesantren.</p>
+          <h1 className="text-2xl font-bold text-gray-900">Upload Foto Galeri</h1>
+          <p className="text-sm text-gray-500">Bisa upload banyak foto sekaligus dalam 1 judul/album kegiatan.</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sm:p-8 space-y-6">
         
-        {/* Upload Area */}
+        {/* Info Dasar */}
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Foto</label>
-            
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder="Masukkan URL Foto (Google Drive) atau unggah file..."
-                value={formData.image_url}
-                onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] focus:border-[#0a3822] outline-none transition-all"
-              />
-              <label className="flex items-center justify-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 cursor-pointer transition-colors text-gray-700 gap-2 shrink-0">
-                <Upload className="w-4 h-4" />
-                <span>{uploading ? "Mengunggah..." : "Unggah File"}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoUpload}
-                  disabled={uploading}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            {(localPreview || formData.image_url) && (
-              <div className="border-2 border-dashed border-gray-300 rounded-xl p-2 flex flex-col items-center justify-center bg-gray-50 relative overflow-hidden group h-64 mt-4">
-                <img src={localPreview || getDirectImageUrl(formData.image_url)} alt="Preview" className="w-full h-full object-contain" />
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
-                  <button type="button" onClick={handleRemovePhoto} className="text-white text-sm font-medium hover:underline cursor-pointer">Hapus Foto</button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Judul Foto / Keterangan Singkat</label>
+            <label className="block text-sm font-semibold text-gray-700">
+              Judul Dokumentasi / Album <span className="text-red-500">*</span>
+            </label>
             <input
               type="text"
               required
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] focus:border-[#0a3822] outline-none transition-all"
-              placeholder="Contoh: Gedung Asrama Putra"
+              placeholder="Contoh: Haflah Akhirussanah & Wisuda Huffazh Ke-X"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] focus:border-[#0a3822] outline-none text-base"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Kategori</label>
-            <div className="space-y-2">
+            <label className="block text-sm font-semibold text-gray-700">Kategori Galeri</label>
+            <div className="flex flex-col sm:flex-row gap-3">
               <select
-                value={isCustomCategory ? "custom" : formData.category}
+                value={isCustomCategory ? "custom" : category}
                 onChange={(e) => {
-                  const val = e.target.value;
-                  if (val === "custom") {
-                    setFormData({ ...formData, category: "" });
+                  if (e.target.value === "custom") {
+                    setIsCustomCategory(true);
                   } else {
-                    setFormData({ ...formData, category: val });
+                    setIsCustomCategory(false);
+                    setCategory(e.target.value);
                   }
                 }}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] focus:border-[#0a3822] outline-none transition-all bg-white text-gray-900"
+                className="w-full sm:w-1/2 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] focus:border-[#0a3822] outline-none bg-white text-sm"
               >
                 {allCategories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
                 ))}
-                <option value="custom">+ Kategori Kustom / Baru...</option>
+                <option value="custom">+ Buat Kategori Baru...</option>
               </select>
 
-              {(isCustomCategory || formData.category === "" || !allCategories.includes(formData.category)) && (
+              {isCustomCategory && (
                 <input
                   type="text"
-                  required
                   placeholder="Ketik kategori baru..."
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] focus:border-[#0a3822] outline-none transition-all"
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  className="w-full sm:w-1/2 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] focus:border-[#0a3822] outline-none text-sm"
+                  autoFocus
                 />
               )}
             </div>
           </div>
         </div>
 
-        <div className="pt-4 flex justify-end gap-4 border-t border-gray-100">
+        {/* Section Upload Banyak Foto */}
+        <div className="pt-4 border-t border-gray-100 space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                <ImageIcon className="w-5 h-5 text-[#0a3822]" /> Daftar Foto Album
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Bisa pilih banyak foto sekaligus (termasuk format HEIC/iPhone). Foto akan diunggah otomatis ke Google Drive.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-full w-fit">
+              {images.length} Foto Terpilih
+            </span>
+          </div>
+
+          {/* Tombol Upload Drag/Pick Area */}
+          <div className="space-y-3">
+            <label
+              htmlFor={fileInputId}
+              className={`flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed rounded-xl cursor-pointer transition-all ${
+                uploading
+                  ? "bg-gray-100 border-gray-300 cursor-not-allowed"
+                  : "border-[#0a3822]/40 bg-[#0a3822]/5 hover:bg-[#0a3822]/10 hover:border-[#0a3822]"
+              }`}
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin text-[#0a3822]" />
+                  <span className="text-sm font-medium text-gray-700">{uploadProgress || "Mengunggah foto..."}</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-5 h-5 text-[#0a3822]" />
+                  <span className="text-sm font-bold text-[#0a3822]">
+                    + Klik untuk Memilih & Mengunggah Banyak Foto Sekaligus
+                  </span>
+                </>
+              )}
+              <input
+                id={fileInputId}
+                type="file"
+                accept={SUPPORTED_IMAGE_ACCEPT}
+                multiple
+                onChange={handleMultipleFileUpload}
+                disabled={uploading}
+                className="hidden"
+              />
+            </label>
+
+            {/* Opsi Manual URL Google Drive */}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                placeholder="Atau tempel link URL foto Google Drive secara manual..."
+                value={manualUrl}
+                onChange={(e) => setManualUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddManualUrl();
+                  }
+                }}
+                className="flex-1 px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#0a3822] outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleAddManualUrl}
+                disabled={!manualUrl.trim()}
+                className="w-full sm:w-auto px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" /> <span>Tambah</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Grid Preview Foto-Foto yang Sudah Terunggah */}
+          {images.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
+              {images.map((imgUrl, idx) => (
+                <div
+                  key={idx}
+                  className={`relative group rounded-xl overflow-hidden border-2 shadow-sm transition-all bg-gray-50 flex flex-col ${
+                    idx === 0 ? "border-[#0a3822] ring-2 ring-[#0a3822]/20" : "border-gray-200 hover:border-gray-300"
+                  }`}
+                >
+                  <div className="aspect-[4/3] w-full bg-gray-100 overflow-hidden relative">
+                    <img
+                      src={getDirectImageUrl(imgUrl)}
+                      alt={`Foto ${idx + 1}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                    />
+
+                    {/* Badge Cover Utama */}
+                    {idx === 0 && (
+                      <span className="absolute top-1.5 left-1.5 bg-[#0a3822] text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow flex items-center gap-1">
+                        <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" /> Foto Utama
+                      </span>
+                    )}
+
+                    {/* Action Overlay */}
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-2">
+                      {idx !== 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetCover(idx)}
+                          title="Jadikan Foto Utama (Cover)"
+                          className="p-1.5 bg-white text-gray-800 rounded-lg hover:bg-yellow-50 hover:text-yellow-700 transition-colors text-xs font-medium shadow cursor-pointer"
+                        >
+                          <Star className="w-4 h-4" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveImage(idx)}
+                        title="Hapus Foto dari Album Ini"
+                        className="p-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-xs font-medium shadow cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-1.5 text-center bg-white border-t border-gray-100 flex items-center justify-between px-2">
+                    <span className="text-[11px] text-gray-500 font-medium">Foto #{idx + 1}</span>
+                    {idx === 0 ? (
+                      <span className="text-[10px] text-[#0a3822] font-bold">Cover</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSetCover(idx)}
+                        className="text-[10px] text-gray-400 hover:text-[#0a3822] font-semibold"
+                      >
+                        Set Cover
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-8 px-4 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50/50">
+              <ImageIcon className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+              <p className="text-xs text-gray-500">Belum ada foto yang diunggah untuk judul ini.</p>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-6 border-t border-gray-100">
           <Link
             href="/admin/galeri"
-            className="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 border border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm text-center"
           >
             Batal
           </Link>
           <button
             type="submit"
-            disabled={loading || uploading || (!selectedFile && !formData.image_url)}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-[#0a3822] rounded-lg hover:bg-[#0a3822]/90 focus:ring-2 focus:ring-offset-2 focus:ring-[#0a3822] transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+            disabled={loading || uploading || images.length === 0}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0a3822] text-white px-6 py-2.5 rounded-xl font-bold hover:bg-[#072718] transition-all disabled:opacity-50 text-sm shadow-sm cursor-pointer"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Simpan Foto
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Menyimpan...</span>
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4" />
+                <span>Simpan {images.length > 0 ? `(${images.length} Foto)` : ""}</span>
+              </>
+            )}
           </button>
         </div>
+
       </form>
     </div>
   );

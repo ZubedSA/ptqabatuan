@@ -54,7 +54,7 @@ export default function AdminPPDBPage() {
       if (error) {
         alert("Gagal memperbarui status PPDB: " + error.message + "\nPastikan migrasi SQL penambahan kolom is_ppdb_open sudah dijalankan.");
       } else if (!data || data.length === 0) {
-        alert("Gagal menyimpan ke database Supabase!\nPerubahan diblokir oleh sistem keamanan RLS atau tabel pengaturan belum diinisialisasi.\n\nSolusi: Silakan jalankan ulang perintah SQL pada file 'supabase_ppdb_toggle.sql' di SQL Editor Supabase Studio Anda.");
+        alert("Gagal menyimpan ke database Supabase!\nPerubahan diblokir oleh sistem keamanan RLS atau tabel pengaturan belum diinisialisasi.\n\nSolusi: Silakan jalankan ulang perintah SQL pada file 'supabase/migrations/11_ppdb_toggle.sql' di SQL Editor Supabase Studio Anda.");
       } else {
         setIsPpdbOpen(nextState);
       }
@@ -105,7 +105,7 @@ export default function AdminPPDBPage() {
         <button
           onClick={handleTogglePPDB}
           disabled={toggling}
-          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-all cursor-pointer ${
+          className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-all cursor-pointer ${
             isPpdbOpen 
               ? "bg-green-600 hover:bg-green-700 text-white border border-green-700" 
               : "bg-red-600 hover:bg-red-700 text-white border border-red-700 animate-pulse"
@@ -240,56 +240,69 @@ export default function AdminPPDBPage() {
 
       {/* Modal View Documents */}
       {selectedDocs && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-              <h3 className="font-bold text-gray-900">Berkas Terlampir</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-gray-150 animate-in fade-in zoom-in-95 duration-200">
+            <div className="p-4 sm:p-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/80">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-[#0a3822]" />
+                <h3 className="font-bold text-gray-900 text-base">Berkas Lampiran Pendaftar</h3>
+              </div>
               <button 
                 onClick={() => setSelectedDocs(null)}
-                className="p-1.5 text-gray-500 hover:bg-gray-200 rounded-lg transition-colors"
+                className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-200/60 rounded-xl transition-colors cursor-pointer"
+                title="Tutup Modal"
               >
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-6 flex flex-col gap-3">
+
+            <div className="p-4 sm:p-6 overflow-y-auto flex flex-col gap-3 flex-1">
               {Object.keys(selectedDocs).length === 0 ? (
-                <p className="text-center text-sm text-gray-500 py-4">Tidak ada berkas yang diunggah.</p>
+                <div className="text-center py-8 text-gray-500 text-sm">
+                  <p>Tidak ada berkas yang diunggah oleh pendaftar.</p>
+                </div>
               ) : (
                 Object.entries(selectedDocs).map(([key, url]) => (
                   <div 
                     key={key} 
-                    className="flex items-center justify-between p-4 rounded-xl border border-gray-200 hover:border-[#D4AF37] hover:bg-orange-50/30 transition-all group"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 rounded-xl border border-gray-200 hover:border-[#D4AF37] hover:bg-orange-50/30 transition-all gap-3"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-[#D4AF37]/20 group-hover:text-[#D4AF37] transition-colors">
-                        <FileText className="w-5 h-5" />
+                      <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#0a3822] flex items-center justify-center shrink-0">
+                        <FileText className="w-4 h-4" />
                       </div>
-                      <span className="font-medium text-gray-800 capitalize">{key.replace('_', ' ')}</span>
+                      <span className="font-semibold text-gray-800 text-sm capitalize">
+                        {key.replace(/_/g, ' ')}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2">
+
+                    <div className="flex items-center gap-2 self-end sm:self-center">
                       <a 
                         href={`${url}?download=`} 
-                        className="text-xs font-semibold text-gray-700 bg-gray-100 px-3 py-1.5 rounded-lg hover:bg-gray-200 flex items-center gap-1.5 transition-colors"
+                        className="text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors"
                       >
-                        <Download className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Unduh</span>
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Unduh</span>
                       </a>
                       <a 
                         href={url as string} 
                         target="_blank" 
                         rel="noreferrer"
-                        className="text-xs font-semibold text-[#0a3822] bg-[#0a3822]/10 px-3 py-1.5 rounded-lg hover:bg-[#0a3822]/20 flex items-center gap-1.5 transition-colors"
+                        className="text-xs font-semibold text-white bg-[#0a3822] hover:bg-[#072718] px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
                       >
-                        <Eye className="w-3.5 h-3.5" /> Buka
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Buka Berkas</span>
                       </a>
                     </div>
                   </div>
                 ))
               )}
             </div>
-            <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-end">
+
+            <div className="p-3.5 sm:p-4 border-t border-gray-100 bg-gray-50 flex justify-end">
               <button 
                 onClick={() => setSelectedDocs(null)}
-                className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors"
+                className="w-full sm:w-auto px-5 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
               >
                 Tutup
               </button>

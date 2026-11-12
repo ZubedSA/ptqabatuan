@@ -24,18 +24,28 @@ import {
   Sparkles
 } from "lucide-react";
 
-export default function ArticleDetailClient({ slug }: { slug: string }) {
+export default function ArticleDetailClient({ 
+  slug,
+  initialArticle,
+  initialRelatedArticles = []
+}: { 
+  slug: string;
+  initialArticle?: any;
+  initialRelatedArticles?: any[];
+}) {
   const router = useRouter();
   const supabase = createClient();
 
-  const [article, setArticle] = useState<any>(null);
-  const [relatedArticles, setRelatedArticles] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [article, setArticle] = useState<any>(initialArticle || null);
+  const [relatedArticles, setRelatedArticles] = useState<any[]>(initialRelatedArticles || []);
+  const [loading, setLoading] = useState(!initialArticle);
   const [fontSize, setFontSize] = useState<"base" | "lg" | "xl">("lg");
   const [copied, setCopied] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
   useEffect(() => {
+    if (initialArticle) return;
+
     const fetchArticleData = async () => {
       try {
         const { data, error } = await supabase

@@ -1,16 +1,92 @@
 /**
+ * Atribut accept standar untuk input file gambar, mendukung semua format termasuk HEIC/HEIF dari perangkat iOS/Apple.
+ */
+export const SUPPORTED_IMAGE_ACCEPT = "image/*,.heic,.heif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tiff";
+
+/**
+ * Memeriksa apakah file adalah format HEIC/HEIF (kamera iPhone/Apple).
+ */
+export function isHeicFile(file: File): boolean {
+  if (!file) return false;
+  const name = file.name.toLowerCase();
+  const type = (file.type || '').toLowerCase();
+  return (
+    name.endsWith('.heic') ||
+    name.endsWith('.heif') ||
+    type === 'image/heic' ||
+    type === 'image/heif' ||
+    type === 'image/heic-sequence' ||
+    type === 'image/heif-sequence'
+  );
+}
+
+/**
+ * Memeriksa apakah file adalah gambar (termasuk HEIC, HEIF, TIFF, BMP, WebP, SVG, dsb.)
+ */
+export function isImageFile(file: File): boolean {
+  if (!file) return false;
+  const name = file.name.toLowerCase();
+  const type = (file.type || '').toLowerCase();
+  if (type.startsWith('image/')) return true;
+  return /\.(jpg|jpeg|png|webp|gif|svg|bmp|tiff|tif|heic|heif|avif|ico)$/i.test(name);
+}
+
+/**
+ * Mengonversi format gambar yang tidak didukung langsung oleh browser non-Apple (seperti HEIC/HEIF/TIFF)
+ * menjadi format JPEG standar agar preview dan rendering di browser (Chrome, Edge, Firefox, Android) bekerja sempurna.
+ */
+export async function ensureWebImage(file: File): Promise<File> {
+  if (!file) return file;
+
+  const name = file.name.toLowerCase();
+  const needsConversion = isHeicFile(file) || name.endsWith('.tiff') || name.endsWith('.tif') || name.endsWith('.bmp');
+
+  if (!needsConversion) {
+    return file;
+  }
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch('/api/upload/convert-image', {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!res.ok) {
+      console.warn('Gagal konversi server-side, menggunakan file asli');
+      return file;
+    }
+
+    const blob = await res.blob();
+    const newName = file.name.replace(/\.(heic|heif|tiff|tif|bmp)$/i, '.jpg');
+    return new File([blob], newName, {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    });
+  } catch (err) {
+    console.error('Error saat memastikan web image:', err);
+    return file;
+  }
+}
+
+/**
  * Kompres gambar menggunakan Canvas API di sisi client (browser).
  * Memperkecil dimensi jika melebihi batas maksimal, dan mengompres kualitasnya.
  */
 export async function compressImage(file: File, maxDimension: number = 1200, quality: number = 0.75): Promise<File> {
-  // Hanya kompres jika tipe berkas adalah gambar
-  if (!file.type.startsWith('image/')) {
-    return file;
+  // Pastikan format gambar sudah web-friendly (mengonversi HEIC jika ada)
+  const webFile = await ensureWebImage(file);
+
+  // Hanya kompres jika tipe berkas adalah gambar dan bukan SVG
+  if (!webFile.type.startsWith('image/') || webFile.type === 'image/svg+xml') {
+    return webFile;
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const reader = new FileReader();
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(webFile);
     reader.onload = (event) => {
       const img = new Image();
       img.src = event.target?.result as string;
@@ -35,7 +111,7 @@ export async function compressImage(file: File, maxDimension: number = 1200, qua
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve(file);
+          resolve(webFile);
           return;
         }
 
@@ -44,12 +120,12 @@ export async function compressImage(file: File, maxDimension: number = 1200, qua
         canvas.toBlob(
           (blob) => {
             if (!blob) {
-              resolve(file);
+              resolve(webFile);
               return;
             }
             // Buat berkas baru dari hasil kompresi
-            const compressedFile = new File([blob], file.name, {
-              type: 'image/jpeg', // Ubah ke jpeg agar ukuran berkas optimal
+            const compressedFile = new File([blob], webFile.name.replace(/\.[^.]+$/, '') + '.jpg', {
+              type: 'image/jpeg',
               lastModified: Date.now(),
             });
             resolve(compressedFile);
@@ -58,34 +134,35 @@ export async function compressImage(file: File, maxDimension: number = 1200, qua
           quality
         );
       };
-      img.onerror = () => resolve(file);
+      img.onerror = () => resolve(webFile);
     };
-    reader.onerror = () => resolve(file);
+    reader.onerror = () => resolve(webFile);
   });
 }
 
 /**
  * Mengunggah file ke Google Drive melalui API Route Next.js.
- * Melakukan kompresi otomatis jika file tersebut adalah gambar.
+ * Otomatis mengonversi format HEIC/HEIF/TIFF dan melakukan kompresi jika file adalah gambar.
  */
 export async function uploadToGDrive(file: File, category: string = 'umum'): Promise<{ url: string; fileId: string }> {
-  let fileToUpload = file;
+  // 1. Pastikan gambar kompatibel dengan web (konversi HEIC/HEIF jika ada)
+  let fileToUpload = await ensureWebImage(file);
 
-  // 1. Kompres gambar jika tipenya image/*
-  if (file.type.startsWith('image/')) {
+  // 2. Kompres gambar jika tipenya image/*
+  if (fileToUpload.type.startsWith('image/')) {
     try {
-      fileToUpload = await compressImage(file);
+      fileToUpload = await compressImage(fileToUpload);
     } catch (e) {
-      console.warn('Gagal melakukan kompresi gambar, menggunakan file asli:', e);
+      console.warn('Gagal melakukan kompresi gambar, menggunakan file web:', e);
     }
   }
 
-  // 2. Siapkan FormData
+  // 3. Siapkan FormData
   const formData = new FormData();
   formData.append('file', fileToUpload);
   formData.append('category', category);
 
-  // 3. Kirim ke API Route Next.js
+  // 4. Kirim ke API Route Next.js
   const response = await fetch('/api/upload/gdrive', {
     method: 'POST',
     body: formData,

@@ -63,20 +63,20 @@ export default function AdminDonasiPage() {
           <h1 className="text-2xl font-bold text-gray-900">Program Donasi & Wakaf</h1>
           <p className="mt-1 text-sm text-gray-500">Kelola target kampanye donasi, foto Google Drive, dan progres dana pondok pesantren.</p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row w-full sm:w-auto gap-2.5">
           <Link
             href="/admin/donasi/verifikasi"
-            className="inline-flex items-center gap-2 bg-white text-[#0a3822] border border-[#0a3822] px-4 py-2 rounded-lg font-medium hover:bg-gray-50 transition-colors shadow-sm text-sm"
+            className="inline-flex items-center justify-center gap-2 bg-white text-[#0a3822] border border-[#0a3822] px-4 py-2.5 rounded-xl font-semibold hover:bg-gray-50 transition-colors shadow-sm text-sm"
           >
             <CheckSquare className="w-4 h-4" />
-            Verifikasi Donasi Masuk
+            <span>Verifikasi Donasi Masuk</span>
           </Link>
           <Link
             href="/admin/donasi/tambah"
-            className="inline-flex items-center gap-2 bg-[#0a3822] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#0a3822]/90 transition-colors shadow-sm text-sm"
+            className="inline-flex items-center justify-center gap-2 bg-[#0a3822] text-white px-4 py-2.5 rounded-xl font-semibold hover:bg-[#072718] transition-colors shadow-sm text-sm"
           >
             <Plus className="w-4 h-4" />
-            Buat Program Baru
+            <span>Buat Program Baru</span>
           </Link>
         </div>
       </div>

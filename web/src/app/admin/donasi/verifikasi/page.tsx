@@ -185,16 +185,40 @@ export default function VerifikasiDonasiPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-6"
             onClick={() => setSelectedProof(null)}
           >
-            <div className="relative max-w-2xl w-full flex flex-col items-center gap-4" onClick={e => e.stopPropagation()}>
-              <img src={selectedProof} alt="Bukti Transfer" className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl bg-white" />
-              <div className="flex gap-4">
-                <a href={selectedProof} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 bg-white text-gray-900 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors">
+            <div className="relative max-w-2xl w-full max-h-[92vh] flex flex-col items-center justify-center gap-3 bg-gray-900/40 p-3 sm:p-5 rounded-2xl border border-white/10" onClick={e => e.stopPropagation()}>
+              {/* Close Icon Top Right */}
+              <button
+                onClick={() => setSelectedProof(null)}
+                className="self-end p-2 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors cursor-pointer"
+                title="Tutup Bukti Transfer"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+
+              <div className="w-full flex items-center justify-center max-h-[62vh] sm:max-h-[72vh] overflow-hidden">
+                <img 
+                  src={selectedProof} 
+                  alt="Bukti Transfer" 
+                  className="max-w-full max-h-[62vh] sm:max-h-[72vh] object-contain rounded-xl shadow-2xl bg-white select-none" 
+                />
+              </div>
+
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-center pt-1">
+                <a 
+                  href={selectedProof} 
+                  target="_blank" 
+                  rel="noreferrer" 
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-white text-gray-900 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-gray-100 transition-colors shadow-sm"
+                >
                   <Download className="w-4 h-4" /> Buka Asli
                 </a>
-                <button onClick={() => setSelectedProof(null)} className="inline-flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition-colors">
+                <button 
+                  onClick={() => setSelectedProof(null)} 
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-red-600 text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:bg-red-700 transition-colors shadow-sm cursor-pointer"
+                >
                   Tutup
                 </button>
               </div>

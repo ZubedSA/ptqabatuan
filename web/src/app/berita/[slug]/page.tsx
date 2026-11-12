@@ -37,5 +37,29 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function DetailBeritaPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return <NewsDetailClient slug={slug} />;
+  const supabase = createClient();
+  const { data: newsItem } = await supabase
+    .from("news")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .single();
+
+  let relatedNews: any[] = [];
+  if (newsItem) {
+    const { data: related } = await supabase
+      .from("news")
+      .select("*")
+      .eq("category", newsItem.category)
+      .eq("is_published", true)
+      .neq("id", newsItem.id)
+      .order("created_at", { ascending: false })
+      .limit(3);
+
+    if (related) {
+      relatedNews = related;
+    }
+  }
+
+  return <NewsDetailClient slug={slug} initialNewsItem={newsItem} initialRelatedNews={relatedNews} />;
 }

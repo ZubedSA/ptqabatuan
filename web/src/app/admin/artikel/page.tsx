@@ -52,10 +52,10 @@ export default function AdminArtikelPage() {
         </div>
         <Link
           href="/admin/artikel/tambah"
-          className="inline-flex items-center gap-2 bg-[#0a3822] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#0a3822]/90 transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0a3822] text-white px-4 py-2.5 rounded-xl font-bold hover:bg-[#072718] transition-all text-sm shadow-sm"
         >
           <Plus className="w-5 h-5" />
-          Tambah Artikel
+          <span>Tambah Artikel</span>
         </Link>
       </div>
 

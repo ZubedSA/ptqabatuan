@@ -37,5 +37,29 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function DetailArtikelPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  return <ArticleDetailClient slug={slug} />;
+  const supabase = createClient();
+  const { data: article } = await supabase
+    .from("articles")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .single();
+
+  let relatedArticles: any[] = [];
+  if (article) {
+    const { data: related } = await supabase
+      .from("articles")
+      .select("*")
+      .eq("category", article.category)
+      .eq("is_published", true)
+      .neq("id", article.id)
+      .order("created_at", { ascending: false })
+      .limit(3);
+
+    if (related) {
+      relatedArticles = related;
+    }
+  }
+
+  return <ArticleDetailClient slug={slug} initialArticle={article} initialRelatedArticles={relatedArticles} />;
 }

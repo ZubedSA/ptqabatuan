@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { uploadToGDrive } from "@/lib/upload";
+import { uploadToGDrive, SUPPORTED_IMAGE_ACCEPT, ensureWebImage } from "@/lib/upload";
 import { ArrowLeft, Save, Loader2, Upload, Plus, Trash2, BookOpen, Languages, Sparkles, GraduationCap, Users, Monitor, Shield, Trophy } from "lucide-react";
 
 const AVAILABLE_ICONS = [
@@ -32,10 +32,11 @@ export default function TambahProgramPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState<string>("");
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
+    const file = await ensureWebImage(rawFile);
     setSelectedFile(file);
 
     if (localPreview) {
@@ -140,7 +141,7 @@ export default function TambahProgramPage() {
                 )}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={SUPPORTED_IMAGE_ACCEPT}
                   onChange={handleFileChange}
                   disabled={uploading}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
@@ -233,17 +234,17 @@ export default function TambahProgramPage() {
           </div>
         </div>
 
-        <div className="px-6 py-4 bg-gray-50 flex justify-end gap-4 border-t border-gray-100">
-          <Link href="/admin/program" className="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+        <div className="px-5 sm:px-6 py-4 bg-gray-50 flex flex-col-reverse sm:flex-row justify-end gap-2.5 border-t border-gray-100">
+          <Link href="/admin/program" className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors text-center">
             Batal
           </Link>
           <button
             type="submit"
             disabled={loading || uploading || !title || !description}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-[#0a3822] rounded-lg hover:bg-[#0a3822]/90 focus:ring-2 focus:ring-[#0a3822] transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-[#0a3822] rounded-xl hover:bg-[#072718] focus:ring-2 focus:ring-[#0a3822] transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow-sm cursor-pointer"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Simpan Program
+            <span>Simpan Program</span>
           </button>
         </div>
       </form>

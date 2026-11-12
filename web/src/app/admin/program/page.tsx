@@ -75,10 +75,10 @@ export default function AdminProgramPage() {
         </div>
         <Link
           href="/admin/program/tambah"
-          className="inline-flex items-center gap-2 bg-[#0a3822] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#0a3822]/90 transition-colors"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#0a3822] text-white px-4 py-2.5 rounded-xl font-bold hover:bg-[#072718] transition-all shadow-sm text-sm"
         >
           <Plus className="w-5 h-5" />
-          Tambah Program
+          <span>Tambah Program</span>
         </Link>
       </div>
 

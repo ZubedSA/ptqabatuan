@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
-import { uploadToGDrive, deleteFromGDrive } from "@/lib/upload";
+import { uploadToGDrive, deleteFromGDrive, SUPPORTED_IMAGE_ACCEPT, ensureWebImage } from "@/lib/upload";
 import { 
   Activity, 
   ActivityCategory, 
@@ -172,10 +172,11 @@ export default function AdminKegiatanPage() {
   };
 
   // Handle image file change
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
+    const file = await ensureWebImage(rawFile);
     setSelectedFile(file);
     if (localPreview && !localPreview.startsWith("http")) {
       URL.revokeObjectURL(localPreview);
@@ -348,7 +349,7 @@ export default function AdminKegiatanPage() {
       setIsUsingFallback(false);
       await fetchActivities();
     } catch (err: any) {
-      alert("Gagal mengisi data: " + err.message + "\n\nPastikan tabel 'activities' sudah dibuat di Supabase SQL Editor dengan menjalankan file 'supabase_activities_schema.sql'.");
+      alert("Gagal mengisi data: " + err.message + "\n\nPastikan tabel 'activities' sudah dibuat di Supabase SQL Editor dengan menjalankan file 'supabase/migrations/05_activities_schema.sql'.");
     } finally {
       setSeeding(false);
     }
@@ -357,7 +358,7 @@ export default function AdminKegiatanPage() {
   // Copy SQL script notice
   const handleCopySqlNotice = () => {
     const text = `-- Silakan buka Supabase Dashboard > SQL Editor, lalu jalankan isi file:
--- supabase_activities_schema.sql`;
+-- supabase/migrations/05_activities_schema.sql`;
     navigator.clipboard.writeText(text);
     setCopiedSql(true);
     setTimeout(() => setCopiedSql(false), 2500);
@@ -376,7 +377,7 @@ export default function AdminKegiatanPage() {
                 Tabel <code className="bg-amber-100 px-1 py-0.5 rounded font-mono font-semibold">public.activities</code> belum dibuat di Supabase ({dbError}). Sistem saat ini menggunakan data bawaan terintegrasi (fallback mode).
               </p>
               <p className="text-xs text-amber-800 font-medium mt-1">
-                Jalankan script <span className="font-mono font-bold">supabase_activities_schema.sql</span> di SQL Editor Supabase agar perubahan tersimpan permanen.
+                Jalankan script <span className="font-mono font-bold">supabase/migrations/05_activities_schema.sql</span> di SQL Editor Supabase agar perubahan tersimpan permanen.
               </p>
             </div>
           </div>
@@ -413,12 +414,12 @@ export default function AdminKegiatanPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
           {activities.length === 0 && !loading && (
             <button
               onClick={handleSeedDatabase}
               disabled={seeding}
-              className="inline-flex items-center gap-1.5 bg-white border border-[#D4AF37] text-[#0B3B24] px-3.5 py-2 rounded-xl text-sm font-semibold hover:bg-[#D4AF37]/10 transition-all shadow-sm disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 bg-white border border-[#D4AF37] text-[#0B3B24] px-3.5 py-2 rounded-xl text-sm font-semibold hover:bg-[#D4AF37]/10 transition-all shadow-sm disabled:opacity-50"
             >
               {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-[#D4AF37]" />}
               <span>Isi Data Bawaan</span>
@@ -427,7 +428,7 @@ export default function AdminKegiatanPage() {
 
           <button
             onClick={handleOpenCreate}
-            className="inline-flex items-center gap-2 bg-[#0B3B24] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#072718] transition-all shadow-sm active:scale-95"
+            className="inline-flex items-center justify-center gap-2 bg-[#0B3B24] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#072718] transition-all shadow-sm active:scale-95"
           >
             <Plus className="w-4.5 h-4.5" />
             <span>Tambah Kegiatan</span>
@@ -710,26 +711,27 @@ export default function AdminKegiatanPage() {
 
       {/* MODAL: Tambah / Edit Kegiatan */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 w-full max-w-2xl overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-150 w-full max-w-2xl overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
-            <div className="px-6 py-5 bg-[#072718] text-white flex items-center justify-between border-b border-[#D4AF37]/20">
+            <div className="px-4 sm:px-6 py-4 sm:py-5 bg-[#072718] text-white flex items-center justify-between border-b border-[#D4AF37]/20">
               <div className="flex items-center gap-2.5">
                 <Calendar className="w-5 h-5 text-[#D4AF37]" />
-                <h3 className="font-bold text-base text-white">
+                <h3 className="font-bold text-sm sm:text-base text-white">
                   {editingItem ? "Edit Kegiatan Santri" : "Tambah Kegiatan Baru"}
                 </h3>
               </div>
               <button
                 onClick={() => setModalOpen(false)}
                 className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+                title="Tutup Modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 sm:space-y-5 max-h-[82vh] overflow-y-auto">
               {/* Category & Title */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-1 space-y-1.5">
@@ -843,8 +845,8 @@ export default function AdminKegiatanPage() {
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
                   Foto Dokumentasi (Opsional)
                 </label>
-                <div className="flex items-center gap-4">
-                  <div className="relative w-24 h-24 rounded-xl border-2 border-dashed border-gray-300 overflow-hidden bg-gray-50 flex items-center justify-center shrink-0">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
+                  <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl border-2 border-dashed border-gray-300 overflow-hidden bg-gray-50 flex items-center justify-center shrink-0">
                     {uploading ? (
                       <Loader2 className="w-6 h-6 animate-spin text-[#0B3B24]" />
                     ) : localPreview ? (
@@ -853,16 +855,16 @@ export default function AdminKegiatanPage() {
                       <Calendar className="w-8 h-8 text-gray-300" />
                     )}
                   </div>
-                  <div className="flex-1 space-y-1.5">
+                  <div className="flex-1 space-y-1.5 w-full">
                     <input
                       type="file"
-                      accept="image/*"
+                      accept={SUPPORTED_IMAGE_ACCEPT}
                       onChange={handleFileChange}
                       disabled={uploading}
                       className="block w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#0B3B24]/10 file:text-[#0B3B24] hover:file:bg-[#0B3B24]/20 cursor-pointer"
                     />
                     <p className="text-[11px] text-gray-400">
-                      Format: JPG, PNG, WEBP. Otomatis dikompres & disimpan ke Google Drive.
+                      Format: Semua format gambar (JPG, PNG, WEBP, HEIC/HEIF). Otomatis dikompres & disimpan ke Google Drive.
                     </p>
                     {localPreview && (
                       <button
@@ -896,18 +898,18 @@ export default function AdminKegiatanPage() {
               </div>
 
               {/* Modal Actions */}
-              <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+              <div className="pt-4 border-t border-gray-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2.5 text-xs sm:text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 text-xs sm:text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer text-center"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || uploading}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B3B24] hover:bg-[#072718] rounded-xl transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-[#0B3B24] hover:bg-[#072718] rounded-xl transition-all shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {submitting || uploading ? (
                     <>

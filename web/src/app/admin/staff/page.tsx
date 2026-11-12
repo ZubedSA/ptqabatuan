@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
-import { uploadToGDrive, deleteFromGDrive } from "@/lib/upload";
+import { uploadToGDrive, deleteFromGDrive, SUPPORTED_IMAGE_ACCEPT, ensureWebImage } from "@/lib/upload";
 import { Plus, Edit, Trash2, Loader2, X, Upload, Layers, ArrowUp, ArrowDown } from "lucide-react";
 
 export default function AdminStaffPage() {
@@ -139,10 +139,11 @@ export default function AdminStaffPage() {
     setModalOpen(true);
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
+    const file = await ensureWebImage(rawFile);
     setSelectedFile(file);
 
     if (localPreview) {
@@ -264,20 +265,20 @@ export default function AdminStaffPage() {
           <h1 className="text-2xl font-bold text-gray-900">Manajemen Pengurus</h1>
           <p className="mt-1 text-sm text-gray-500">Kelola struktur kepengurusan dan Dewan Asatidz pondok pesantren.</p>
         </div>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-col sm:flex-row w-full sm:w-auto gap-2.5">
           <button
             onClick={() => setRoleModalOpen(true)}
-            className="inline-flex items-center gap-2 border border-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+            className="inline-flex items-center justify-center gap-2 border border-gray-300 text-gray-700 px-4 py-2.5 rounded-xl font-semibold hover:bg-gray-50 transition-colors cursor-pointer bg-white text-sm"
           >
             <Layers className="w-4 h-4 text-gray-500" />
-            Kelola Peran & Urutan
+            <span>Kelola Peran & Urutan</span>
           </button>
           <button
             onClick={openAddModal}
-            className="inline-flex items-center gap-2 bg-[#0a3822] text-white px-4 py-2 rounded-lg font-medium hover:bg-[#0a3822]/90 transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 bg-[#0a3822] text-white px-4 py-2.5 rounded-xl font-semibold hover:bg-[#0a3822]/90 transition-colors cursor-pointer text-sm shadow-sm"
           >
             <Plus className="w-5 h-5" />
-            Tambah Pengurus
+            <span>Tambah Pengurus</span>
           </button>
         </div>
       </div>
@@ -352,26 +353,27 @@ export default function AdminStaffPage() {
 
       {/* Modal Dialog Form */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-gray-150 animate-in fade-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-gray-100">
-              <h2 className="text-lg font-bold text-gray-900">
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70">
+              <h2 className="text-base sm:text-lg font-bold text-gray-900">
                 {editingStaff ? "Edit Data Pengurus" : "Tambah Pengurus Baru"}
               </h2>
               <button
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-500 cursor-pointer"
+                className="p-1.5 rounded-xl text-gray-400 hover:bg-gray-200 hover:text-gray-700 cursor-pointer transition-colors"
+                title="Tutup Modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Form Content */}
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto max-h-[75vh]">
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  Nama Lengkap *
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Nama Lengkap <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -379,19 +381,19 @@ export default function AdminStaffPage() {
                   placeholder="Contoh: KH. Ahmad Fauzi"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                  className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0a3822]/20 focus:border-[#0a3822]"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
-                  Jabatan / Posisi *
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                  Jabatan / Posisi <span className="text-red-500">*</span>
                 </label>
                 <select
                   required
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0a3822]/20 focus:border-[#0a3822] bg-white text-gray-900"
+                  className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0a3822]/20 focus:border-[#0a3822] bg-white text-gray-900"
                 >
                   <option value="">-- Pilih Posisi / Jabatan --</option>
                   {roles.map((r) => (
@@ -400,31 +402,31 @@ export default function AdminStaffPage() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1.5 text-xs text-gray-500">
                   Posisi tidak ada? Klik tombol "Kelola Peran & Urutan" di halaman utama untuk menambahkannya.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
                   Foto Pengurus (Opsional)
                 </label>
                 <div className="space-y-3">
                   {/* File Upload Selector */}
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
                       placeholder="Masukkan URL Foto atau unggah file"
                       value={photoUrl}
                       onChange={(e) => setPhotoUrl(e.target.value)}
-                      className="flex-1 px-3.5 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                      className="flex-1 px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0a3822]/20 focus:border-[#0a3822]"
                     />
-                    <label className="flex items-center justify-center px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium hover:bg-gray-50 cursor-pointer transition-colors text-gray-600 gap-1 shrink-0">
-                      <Upload className="w-4 h-4" />
-                      <span>{uploading ? "..." : "Unggah"}</span>
+                    <label className="inline-flex items-center justify-center px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold hover:bg-gray-50 cursor-pointer transition-colors text-gray-700 gap-1.5 shrink-0 bg-gray-50/50">
+                      <Upload className="w-4 h-4 text-[#0a3822]" />
+                      <span>{uploading ? "Mengunggah..." : "Unggah"}</span>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept={SUPPORTED_IMAGE_ACCEPT}
                         onChange={handlePhotoUpload}
                         disabled={uploading}
                         className="hidden"
@@ -432,17 +434,17 @@ export default function AdminStaffPage() {
                     </label>
                   </div>
                   {(localPreview || photoUrl) && (
-                    <div className="flex items-center gap-3 p-2 bg-gray-50 rounded-lg border border-gray-100">
+                    <div className="flex items-center gap-3 p-2.5 bg-gray-50 rounded-xl border border-gray-200">
                       <img
                         src={localPreview || getDirectImageUrl(photoUrl)}
                         alt="Preview"
-                        className="h-12 w-12 rounded-full object-cover border border-gray-200"
+                        className="h-12 w-12 rounded-full object-cover border border-gray-200 shrink-0"
                       />
                       <span className="text-xs text-gray-500 truncate flex-1">{photoUrl}</span>
                       <button
                         type="button"
                         onClick={handleRemovePhoto}
-                        className="text-red-500 hover:text-red-600 text-xs font-semibold px-2 py-1"
+                        className="text-red-500 hover:text-red-600 text-xs font-semibold px-2 py-1 shrink-0 cursor-pointer"
                       >
                         Hapus
                       </button>
@@ -452,21 +454,21 @@ export default function AdminStaffPage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-4 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer text-center"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="inline-flex items-center gap-2 px-5 py-2 bg-[#0a3822] text-white rounded-lg text-sm font-semibold hover:bg-[#0a3822]/90 cursor-pointer transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#0a3822] text-white rounded-xl text-sm font-bold hover:bg-[#072718] cursor-pointer transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
                 >
                   {uploading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {editingStaff ? "Simpan Perubahan" : "Tambah Pengurus"}
+                  <span>{editingStaff ? "Simpan Perubahan" : "Tambah Pengurus"}</span>
                 </button>
               </div>
             </form>
@@ -476,33 +478,34 @@ export default function AdminStaffPage() {
 
       {/* Role Management Modal */}
       {roleModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-gray-150 animate-in fade-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h3 className="text-lg font-bold text-gray-900">Kelola Struktur Peran & Urutan</h3>
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-100 bg-gray-50/70">
+              <h3 className="text-base sm:text-lg font-bold text-gray-900">Kelola Struktur Peran & Urutan</h3>
               <button
                 onClick={() => setRoleModalOpen(false)}
-                className="p-1 text-gray-400 hover:text-gray-600 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-200 rounded-xl transition-colors cursor-pointer"
+                title="Tutup Modal"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             
             {/* Body */}
-            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+            <div className="p-4 sm:p-6 space-y-4 max-h-[65vh] overflow-y-auto flex-1">
               {/* Add New Role */}
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   placeholder="Tambah peran baru... (contoh: Humas)"
                   value={newRoleName}
                   onChange={(e) => setNewRoleName(e.target.value)}
-                  className="flex-1 px-3.5 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0a3822]/20 focus:border-[#0a3822] outline-none"
+                  className="flex-1 px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#0a3822]/20 focus:border-[#0a3822] outline-none"
                 />
                 <button
                   onClick={handleAddRole}
-                  className="px-4 py-2 bg-[#0a3822] text-white rounded-lg text-sm font-semibold hover:bg-[#0a3822]/90 cursor-pointer transition-colors"
+                  className="w-full sm:w-auto px-5 py-2.5 bg-[#0a3822] text-white rounded-xl text-sm font-bold hover:bg-[#072718] cursor-pointer transition-colors shrink-0 shadow-sm"
                 >
                   Tambah
                 </button>
@@ -560,11 +563,11 @@ export default function AdminStaffPage() {
             </div>
             
             {/* Footer */}
-            <div className="px-6 py-4 bg-gray-50 flex justify-end gap-3 border-t border-gray-100">
+            <div className="px-5 sm:px-6 py-4 bg-gray-50 flex flex-col-reverse sm:flex-row justify-end gap-2.5 border-t border-gray-100">
               <button
                 type="button"
                 onClick={() => setRoleModalOpen(false)}
-                className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer text-center"
               >
                 Batal
               </button>
@@ -572,7 +575,7 @@ export default function AdminStaffPage() {
                 type="button"
                 disabled={savingRoles}
                 onClick={handleSaveAllRoles}
-                className="px-4 py-2 bg-[#0a3822] text-white rounded-lg text-sm font-semibold hover:bg-[#0a3822]/90 cursor-pointer flex items-center gap-2"
+                className="w-full sm:w-auto px-5 py-2.5 bg-[#0a3822] text-white rounded-xl text-sm font-bold hover:bg-[#072718] cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm"
               >
                 {savingRoles ? (
                   <>

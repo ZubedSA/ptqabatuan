@@ -4,7 +4,7 @@ import { useState, useEffect, use, useId } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { uploadToGDrive } from "@/lib/upload";
+import { uploadToGDrive, SUPPORTED_IMAGE_ACCEPT } from "@/lib/upload";
 import { getDirectImageUrl } from "@/lib/utils";
 import { 
   ArrowLeft, 
@@ -379,7 +379,7 @@ export default function EditDonasiPage({ params }: { params: Promise<{ id: strin
                 <input
                   id={fileInputId}
                   type="file"
-                  accept="image/*"
+                  accept={SUPPORTED_IMAGE_ACCEPT}
                   multiple
                   onChange={handleMultipleFileUpload}
                   disabled={uploading}
@@ -389,7 +389,7 @@ export default function EditDonasiPage({ params }: { params: Promise<{ id: strin
             </div>
 
             {/* Manual Google Drive Link Option */}
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 placeholder="Atau masukkan URL Foto Google Drive secara manual..."
@@ -401,15 +401,15 @@ export default function EditDonasiPage({ params }: { params: Promise<{ id: strin
                     handleAddManualUrl();
                   }
                 }}
-                className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#0a3822] outline-none"
+                className="flex-1 px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#0a3822] outline-none"
               />
               <button
                 type="button"
                 onClick={handleAddManualUrl}
                 disabled={!manualUrl.trim()}
-                className="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-1"
+                className="w-full sm:w-auto px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
               >
-                <Plus className="w-4 h-4" /> Tambah
+                <Plus className="w-4 h-4" /> <span>Tambah</span>
               </button>
             </div>
           </div>
@@ -476,20 +476,20 @@ export default function EditDonasiPage({ params }: { params: Promise<{ id: strin
         </div>
 
         {/* Tombol Aksi */}
-        <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
+        <div className="pt-4 flex flex-col-reverse sm:flex-row justify-end gap-2.5 border-t border-gray-100">
           <Link
             href="/admin/donasi"
-            className="px-5 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors text-center"
           >
             Batal
           </Link>
           <button
             type="submit"
             disabled={loading || uploading || !formData.title}
-            className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-medium text-white bg-[#0a3822] rounded-lg hover:bg-[#0a3822]/90 focus:ring-2 focus:ring-offset-2 focus:ring-[#0a3822] transition-colors disabled:opacity-70 disabled:cursor-not-allowed shadow"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-[#0a3822] rounded-xl hover:bg-[#072718] focus:ring-2 focus:ring-offset-2 focus:ring-[#0a3822] transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow cursor-pointer"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Simpan Perubahan
+            <span>Simpan Perubahan</span>
           </button>
         </div>
       </form>
