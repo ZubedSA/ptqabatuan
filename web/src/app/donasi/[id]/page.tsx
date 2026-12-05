@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
 import DonasiDetailClient from "@/components/donasi/DonasiDetailClient";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const supabase = createClient();

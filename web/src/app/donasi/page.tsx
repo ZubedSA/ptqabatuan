@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import DonasiListClient from "@/components/donasi/DonasiListClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Donasi & Wakaf | PTQA Al-Usymuni Batuan",
   description: "Salurkan infaq, sedekah, dan wakaf terbaik Anda untuk pembangunan fasilitas santri dan kemaslahatan Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan.",

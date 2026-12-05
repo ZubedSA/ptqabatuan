@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import BeritaListClient from "@/components/berita/BeritaListClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Warta & Kabar Pesantren | PTQA Al-Usymuni Batuan",
   description: "Kumpulan informasi, agenda kegiatan, pengumuman, dan kabar terkini dari Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan, Sumenep.",

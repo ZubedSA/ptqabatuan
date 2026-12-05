@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import PengumumanClient from "@/components/ppdb/PengumumanClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Pengumuman Kelulusan PPDB | PTQA Al-Usymuni Batuan",
   description: "Daftar pengumuman kelulusan dan verifikasi calon santri baru Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan.",

@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import ArtikelListClient from "@/components/artikel/ArtikelListClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Kajian & Artikel Islami | PTQA Al-Usymuni Batuan",
   description: "Kumpulan artikel kajian Islam, nasihat, pemikiran, panduan Al-Qur'an, dan wawasan keislaman dari asatidz dan santri Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan.",

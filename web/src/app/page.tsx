@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/client";
 import HomeClient from "@/components/home/HomeClient";
 import { DEFAULT_ACTIVITIES } from "@/lib/activities";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan - Berakhlak & Berprestasi",
   description: "Website resmi Pondok Pesantren Tahfizh Qur'an (PTQA) Al-Usymuni Batuan, Sumenep. Mencetak generasi penghafal Al-Qur'an mutqin yang berakhlakul karimah, berilmu amaliah, dan siap berkhidmah untuk umat.",

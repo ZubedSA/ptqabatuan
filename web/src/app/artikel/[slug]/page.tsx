@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/client";
 import { getDirectImageUrl } from "@/lib/utils";
 import ArticleDetailClient from "@/components/artikel/ArticleDetailClient";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const supabase = createClient();

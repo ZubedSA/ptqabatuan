@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import ProgramClient from "@/components/program/ProgramClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Program Pendidikan & Tahfizh | PTQA Al-Usymuni Batuan",
   description: "Program pendidikan unggulan tahfizh Al-Qur'an 30 Juz, kajian kitab kuning, bahasa Arab, dan pembinaan karakter santri di Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan.",

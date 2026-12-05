@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import PengurusClient from "@/components/profil/PengurusClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Struktur Kepengurusan & Asatidz | PTQA Al-Usymuni Batuan",
   description: "Susunan struktur pengurus, dewan masyayikh, pengasuh, dan dewan asatidz Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan, Sumenep.",

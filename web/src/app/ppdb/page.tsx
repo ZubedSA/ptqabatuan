@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import PpdbClient from "@/components/ppdb/PpdbClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Pendaftaran Santri Baru (PPDB) Online | PTQA Al-Usymuni Batuan",
   description: "Portal resmi Penerimaan Peserta Didik Baru (PPDB) Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan. Informasi alur pendaftaran, persyaratan, dan formulir online.",

@@ -2,6 +2,8 @@ import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/client";
 import ProfilClient from "@/components/profil/ProfilClient";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Profil & Sejarah Lembaga | PTQA Al-Usymuni Batuan",
   description: "Profil lengkap, sejarah pendirian, visi misi, struktur dewan asatidz, dan capaian santri huffazh Pondok Pesantren Tahfizh Qur'an Al-Usymuni Batuan, Sumenep.",
